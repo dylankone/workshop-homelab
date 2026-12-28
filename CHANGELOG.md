@@ -4,10 +4,12 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 
 ---
 
-## [2026-12-28] — Public Portfolio Repo & Voice-Note Pipeline Planning
+## [2026-12-28] — Public Portfolio Repo, Voice-Note Planning & Solar FD Fix
 ### Added
 - Created public `workshop-homelab` architecture & changelog repository to track homelab engineering milestones alongside private operational runbooks.
 - Scoped a privacy-first local voice-note → Whisper → Ollama → task-extraction workflow on the backlog (pending trigger/privacy rules).
+### Fixed
+- **Solar Dashboard SQLite FD Exhaustion (`solar-dashboard`):** Diagnosed and resolved a recurring ~4h 45m HTTP hang caused by Python `sqlite3.connect()` context managers committing transactions without closing file descriptors (`solar.db` / `solar.db-wal` handles leaking every 30s until hitting the 1024 `EMFILE` limit). Wrapped all database connections in `contextlib.closing(...)`, enabled `daemon_threads = True` on `ThreadingHTTPServer`, and verified open file descriptors remain flat across write/query cycles.
 
 ---
 

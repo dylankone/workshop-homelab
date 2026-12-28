@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Real-time Solar & Battery dashboard server for CM3588 (Solarman V5 + SQLite)."""
 
+from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
@@ -92,62 +93,62 @@ def read_solarman_holding(ip: str, port: int, serial: int, slave: int, start: in
 
 def init_db() -> None:
     os.makedirs(DATA_DIR, exist_ok=True)
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute("PRAGMA journal_mode=WAL;")
-        conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS samples (
-                ts INTEGER PRIMARY KEY,
-                pv_w REAL,
-                load_w REAL,
-                batt_v REAL,
-                batt_a REAL,
-                batt_soc REAL,
-                ac_in_v REAL,
-                ac_in_va REAL,
-                charge_w REAL,
-                temp_inv REAL,
-                today_pv_kwh REAL,
-                today_load_kwh REAL
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        with conn:
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS samples (
+                    ts INTEGER PRIMARY KEY,
+                    pv_w REAL,
+                    load_w REAL,
+                    batt_v REAL,
+                    batt_a REAL,
+                    batt_soc REAL,
+                    ac_in_v REAL,
+                    ac_in_va REAL,
+                    charge_w REAL,
+                    temp_inv REAL,
+                    today_pv_kwh REAL,
+                    today_load_kwh REAL
+                )
+                """
             )
-            """
-        )
-        conn.commit()
 
 
 def save_sample(inv: dict) -> None:
     now = int(time.time())
     cutoff = now - RETENTION_DAYS * 86400
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """
-            INSERT OR REPLACE INTO samples (
-                ts, pv_w, load_w, batt_v, batt_a, batt_soc,
-                ac_in_v, ac_in_va, charge_w, temp_inv, today_pv_kwh, today_load_kwh
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-            """,
-            (
-                now,
-                inv["pv_power"],
-                inv["load_watts"],
-                inv["batt_voltage"],
-                inv["batt_current"],
-                inv["batt_soc"],
-                inv["ac_in_voltage"],
-                inv["ac_in_va"],
-                inv["charge_power"],
-                inv["temp_inv"],
-                inv["today_pv_kwh"],
-                inv["today_load_kwh"],
-            ),
-        )
-        conn.execute("DELETE FROM samples WHERE ts < ?", (cutoff,))
-        conn.commit()
+    with closing(sqlite3.connect(DB_PATH)) as conn:
+        with conn:
+            conn.execute(
+                """
+                INSERT OR REPLACE INTO samples (
+                    ts, pv_w, load_w, batt_v, batt_a, batt_soc,
+                    ac_in_v, ac_in_va, charge_w, temp_inv, today_pv_kwh, today_load_kwh
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    now,
+                    inv["pv_power"],
+                    inv["load_watts"],
+                    inv["batt_voltage"],
+                    inv["batt_current"],
+                    inv["batt_soc"],
+                    inv["ac_in_voltage"],
+                    inv["ac_in_va"],
+                    inv["charge_power"],
+                    inv["temp_inv"],
+                    inv["today_pv_kwh"],
+                    inv["today_load_kwh"],
+                ),
+            )
+            conn.execute("DELETE FROM samples WHERE ts < ?", (cutoff,))
 
 
 def query_history(hours: int) -> list:
     since = int(time.time()) - hours * 3600
-    with sqlite3.connect(DB_PATH) as conn:
+    with closing(sqlite3.connect(DB_PATH)) as conn:
         conn.row_factory = sqlite3.Row
         rows = conn.execute(
             "SELECT * FROM samples WHERE ts >= ? ORDER BY ts ASC", (since,)
@@ -307,6 +308,7 @@ def main() -> None:
     init_db()
     t = threading.Thread(target=poller_loop, daemon=True)
     t.start()
+    ThreadingHTTPServer.daemon_threads = True
     server = ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), Handler)
     print(f"Solar Dashboard listening on 0.0.0.0:{HTTP_PORT}", flush=True)
     server.serve_forever()

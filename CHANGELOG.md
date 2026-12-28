@@ -43,3 +43,23 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 - **CUDA Speech & Translation Workers:** Configured GPU-accelerated `Whisper` containers (`whisper` / `whisper2`) and `LibreTranslate` for offline batch transcription/translation, then cleanly spun down workers once backlog processing completed.
 ### Fixed
 - Remediated service health issues across MainServer and the ARM64 NAS node, confirming `0` failed systemd units and active VPN interface binding on the storage node.
+
+---
+
+## [2026-12-20] — MainServer Initial Build, GPU Isolation & Telemetry API
+### Added
+- **Compute & Always-On Hardening:** Provisioned MainServer (`HP Z2 SFF G9`, i5-12500, 32 GB RAM, initial single RTX 2000 Ada 16 GB prior to the Dec 23 dual-GPU upgrade) on Ubuntu 26.04.1 LTS with masked sleep/hibernate targets, disabled USB autosuspend for RTL8153/RTL9210 interfaces, and headless GNOME RDP (`:3389`, `AutomaticLoginEnable=false`).
+- **Hardware Pinning:** Added persistent `udev` rule (`/etc/udev/rules.d/99-intel-igpu.rules`) separating Intel UHD 770 QuickSync from the NVIDIA compute GPU.
+- **Monitoring & Fuel Telemetry:** Deployed `Cockpit` (`:9090` multi-host), `antigravity-status.service` (`:8091` with `/wan`, `/omada`, and **Predator 8750W Fuel Estimator UI** `/generator/ui` polling Solarman `AC Bypass / Line`), `solar-dashboard-watchdog.timer`, and nightly `.tar.zst` configuration backups (`backup-configs.timer`).
+
+---
+
+## [2026-12-11 – 2026-12-15] — ARM64 NAS Foundation, VPN/Tailscale Split-Routing & Solar Telemetry
+### Added
+- **Bare-Metal ARM64 Provisioning:** Flashed Armbian Ubuntu 26.04 LTS to FriendlyELEC CM3588 eMMC via USB-C Maskrom mode (`RKDevTool`) and migrated root (`/`) to NVMe (`armbian-install`), retaining U-Boot/boot on eMMC.
+- **Fault-Isolated NVMe Storage Pool:** Configured UUID-mounted `ext4` data drives merged via `mergerfs` (`category.create=mfs`, `minfreespace=20G`) with `fstrim.timer`, `smartmontools`, Samba + `wsdd-server`, and headless RDP.
+- **VPN + Tailscale Coexistence & Failover Watchdog:**
+  - Configured `NordLynx` (`fwmark 0x80000`) alongside `Tailscale` using a persistent policy-routing rule (`ip -4 rule add pref 5205 to 100.64.0.0/10 lookup 52`) and systemd ordering (`after-tailscale.conf`) so remote management stays reachable while isolated workloads stay pinned to `nordlynx`.
+  - Built `nordvpn-healthcheck.timer` (2-minute watchdog) to detect stale `policy drop` nftables/DNS deadlocks after ISP/WAN failovers, verify raw WAN reachability, and cleanly bounce the tunnel and bound services.
+- **24/7 Always-On Power Hardening:** Masked all 5 systemd sleep/hibernate targets and disabled `logind` / GNOME idle suspend.
+- **Solar & Battery Telemetry (`solar-dashboard`):** Built Python + SQLite telemetry poller/dashboard (`5s` live poll, `30s` history logging) speaking SRNE Modbus RTU over Solarman V5 framing (`0x0100`, `0x0210`, `0xF02D` registers) for dual PowMr inverters (`SP5.2K` + `LVM5K-48V-N`) and 4× 51.2V 100Ah (`20.0 kWh`) rack batteries, plus documented the **Waveshare 4-CH RS485-to-ETH** wired expansion plan.

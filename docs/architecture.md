@@ -19,8 +19,20 @@
 
 ## 3. Custom Automation & Telemetry Services
 
-- **`antigravity-status.service` (`:8091`):** Lightweight Python HTTP API aggregating host health, Omada WAN/client stats, dual-WAN state, and remote backup status.
+- **`antigravity-status.service` (`:8091`):** Lightweight Python HTTP API aggregating host health, Omada WAN/client stats, dual-WAN state, generator fuel load estimation (`/generator/ui`, 5.9 gal tank), and remote backup status.
 - **`wan-failover-alert.timer`:** 1-minute polling timer comparing primary vs. backup WAN state and dispatching immediate Discord alerts on failover or recovery.
-- **`solar-dashboard.service` (`:8090`) + watchdog:** Polls inverter logger over TCP (`:8899`), serves a live web dashboard, and dispatches morning/evening generation summaries.
-- **`backup-configs.timer`:** Nightly 3:30 AM archival of host/Docker configurations to the ARM64 NAS.
+- **`solar-dashboard.service` (`:8090`) + watchdog:** Polls inverter telemetry via SRNE Modbus RTU over Solarman V5 framing (`5s` live poll, `30s` SQLite history) and dispatches morning/evening generation summaries.
+- **`backup-configs.timer`:** Nightly 3:30 AM archival (`.tar.zst` snapshots) of host/Docker configurations to the ARM64 NAS.
 - **`backup-remote-endpoint.timer`:** Daily 4:00 AM `rclone` SFTP pull backup over Tailscale with 30-day rolling retention.
+
+## 4. ARM64 Storage Pool & Policy-Based VPN/Tailscale Routing
+
+- **Fault-Isolated NVMe Pool (`mergerfs`):** Three independent UUID-mounted `ext4` NVMe partitions merged under `category.create=mfs` (`minfreespace=20G`). If one drive fails, data on the remaining drives stays intact and readable.
+- **Zero-Leak Split Routing:** `NordLynx` (`fwmark 0x80000`) handles isolated service traffic while `Tailscale` (`100.64.0.0/10`) routes cleanly via `ip -4 rule add pref 5205 to 100.64.0.0/10 lookup 52`.
+- **Failover Recovery (`nordvpn-healthcheck.timer`):** Automatically clears stale `policy drop` nftables/DNS deadlocks after dual-WAN transitions and restarts bound services once raw WAN is confirmed reachable.
+
+## 5. Solar & BMS Telemetry Architecture
+
+- **Inverters:** Dual PowMr inverters (`POW-SunSmart SP5.2K` + `POW-LVM5K-48V-N`).
+- **Battery Bank:** 4× 51.2V 100Ah (`20.0 kWh`) rack batteries, expandable up to 10+ packs (`50.0 kWh+`) via RS485 Link daisy-chaining.
+- **Wired RS485 Expansion (Planned):** `Waveshare 4-CH RS485-to-ETH (B)` bridge to replace Wi-Fi stick polling with local Ethernet-to-RS485 telemetry. *(Safety note: Inverter/battery RJ45 ports carry RS485/CAN serial, never raw Ethernet.)*

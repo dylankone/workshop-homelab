@@ -1,0 +1,13 @@
+[Unit]
+Description=Keep Tailscale 100.64.0.0/10 routing ahead of fwmark 0x80000 for NordVPN coexistence
+After=network-online.target tailscaled.service nordvpnd.service
+Wants=tailscaled.service nordvpnd.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'ip -4 rule show | grep -q "^5205:" || ip -4 rule add pref 5205 to 100.64.0.0/10 lookup 52'
+ExecStop=/bin/sh -c 'ip -4 rule del pref 5205 2>/dev/null || true'
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,16 @@
+[Unit]
+Description=CM3588 Real-Time Solar & Battery Web Dashboard
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=homelab
+Group=homelab
+WorkingDirectory=/opt/solar-dashboard
+ExecStart=/usr/bin/python3 /opt/solar-dashboard/app.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

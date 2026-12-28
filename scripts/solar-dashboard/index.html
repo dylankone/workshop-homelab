@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>CM3588 Solar &amp; Battery Monitor</title>
+  <style>
+    :root {
+      --bg: #0b1117;
+      --card: #121b24;
+      --card-2: #16222e;
+      --border: #233344;
+      --text: #e7eef6;
+      --muted: #8ea2b7;
+      --green: #2ee59d;
+      --amber: #ffb020;
+      --blue: #4ea8ff;
+      --purple: #b48cff;
+      --red: #ff5c77;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+      padding: 16px;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+    h1 { font-size: 1.25rem; margin: 0; font-weight: 700; letter-spacing: -0.01em; }
+    .sub { font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .badges { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--amber); }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .dot.err { background: var(--red); }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+    .card h2 {
+      margin: 0 0 8px;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .big { font-size: 1.7rem; font-weight: 700; letter-spacing: -0.02em; }
+    .meta { font-size: 0.83rem; color: var(--muted); margin-top: 6px; display: flex; flex-wrap: wrap; gap: 10px; }
+    .c-pv { color: var(--amber); }
+    .c-load { color: var(--blue); }
+    .c-batt { color: var(--green); }
+    .c-grid { color: var(--purple); }
+
+    .flow-card { margin-bottom: 14px; }
+    svg.flow { width: 100%; height: auto; max-height: 250px; display: block; }
+    .flow-box { fill: var(--card-2); stroke: var(--border); stroke-width: 1.5; }
+    .flow-lbl { fill: var(--muted); font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+    .flow-val { fill: var(--text); font-size: 17px; font-weight: 700; }
+    .flow-sub { fill: var(--muted); font-size: 11px; }
+    .wire { fill: none; stroke: #27384b; stroke-width: 3; stroke-linecap: round; }
+    .wire-active { stroke-dasharray: 6 8; animation: dash 1.2s linear infinite; }
+    .w-pv { stroke: var(--amber); }
+    .w-grid { stroke: var(--purple); }
+    .w-load { stroke: var(--blue); }
+    .w-batt { stroke: var(--green); }
+    @keyframes dash { to { stroke-dashoffset: -28; } }
+
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      background: var(--card-2);
+      color: var(--muted);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--blue); color: #07111c; border-color: var(--blue); }
+    canvas { width: 100%; height: 240px; display: block; }
+    .legend { display: flex; gap: 14px; font-size: 0.78rem; color: var(--muted); margin-top: 8px; flex-wrap: wrap; }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .swatch { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid #1b2836; font-size: 0.88rem; }
+    .kv:last-child { border-bottom: 0; }
+    .kv span:first-child { color: var(--muted); }
+    .banner {
+      background: rgba(255, 176, 32, 0.08);
+      border: 1px solid rgba(255, 176, 32, 0.35);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: #ffd480;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>CM3588 Solar &amp; Battery Monitor</h1>
+        <div class="sub" id="subtitle">Inverter 1: PowMr POW-SunSmart SP5.2K &bull; Local Solarman V5 Logger &bull; Updating every 5s</div>
+      </div>
+      <div class="badges">
+        <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">CONNECTING</span></div>
+        <div class="pill" id="modeBadge">Mode: --</div>
+        <div class="pill" id="ageBadge">Updated: --</div>
+      </div>
+    </header>
+
+    <div class="card flow-card">
+      <h2>Live Power Flow</h2>
+      <svg class="flow" viewBox="0 0 720 220" preserveAspectRatio="xMidYMid meet">
+        <!-- Wires -->
+        <path id="wirePv" class="wire" d="M 160 52 L 300 95" />
+        <path id="wireGrid" class="wire" d="M 160 168 L 300 125" />
+        <path id="wireLoad" class="wire" d="M 420 110 L 560 52" />
+        <path id="wireBatt" class="wire" d="M 420 125 L 560 168" />
+
+        <!-- Solar PV -->
+        <rect class="flow-box" x="12" y="16" width="150" height="72" rx="12" />
+        <text class="flow-lbl" x="26" y="38">Solar PV</text>
+        <text class="flow-val c-pv" x="26" y="62" id="fPvW">-- W</text>
+        <text class="flow-sub" x="26" y="79" id="fPvV">-- V / -- A</text>
+
+        <!-- AC Input / Generator -->
+        <rect class="flow-box" x="12" y="132" width="150" height="72" rx="12" />
+        <text class="flow-lbl" x="26" y="154">AC Input / Gen</text>
+        <text class="flow-val c-grid" x="26" y="178" id="fAcVA">-- VA</text>
+        <text class="flow-sub" x="26" y="195" id="fAcV">-- V / -- Hz</text>
+
+        <!-- Inverter 1 -->
+        <rect class="flow-box" x="284" y="68" width="152" height="84" rx="14" />
+        <text class="flow-lbl" x="360" y="92" text-anchor="middle">Inv 1 &bull; SP5.2K</text>
+        <text class="flow-val" x="360" y="116" text-anchor="middle" id="fOutV">-- V</text>
+        <text class="flow-sub" x="360" y="136" text-anchor="middle" id="fLoadPct">--% load</text>
+
+        <!-- Home Load -->
+        <rect class="flow-box" x="558" y="16" width="150" height="72" rx="12" />
+        <text class="flow-lbl" x="572" y="38">Home Load</text>
+        <text class="flow-val c-load" x="572" y="62" id="fLoadW">-- W</text>
+        <text class="flow-sub" x="572" y="79" id="fLoadVA">-- VA / -- A</text>
+
+        <!-- Battery Bank -->
+        <rect class="flow-box" x="558" y="132" width="150" height="72" rx="12" />
+        <text class="flow-lbl" x="572" y="154">Battery (20 kWh)</text>
+        <text class="flow-val c-batt" x="572" y="178" id="fBattSoc">--%</text>
+        <text class="flow-sub" x="572" y="195" id="fBattV">-- V / -- W</text>
+      </svg>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Solar PV Input</h2>
+        <div class="big c-pv" id="pvPower">-- W</div>
+        <div class="meta"><span id="pvVolt">-- V</span><span id="pvCurr">-- A</span><span id="chgState">--</span></div>
+      </div>
+      <div class="card">
+        <h2>Home Load</h2>
+        <div class="big c-load" id="loadWatts">-- W</div>
+        <div class="meta"><span id="loadVA">-- VA</span><span id="loadPct">--%</span><span id="outVolt">-- V @ -- Hz</span></div>
+      </div>
+      <div class="card">
+        <h2>Battery Bank (4x 5 kWh)</h2>
+        <div class="big c-batt" id="battSoc">--%</div>
+        <div class="meta"><span id="battVolt">-- V</span><span id="battCurr">-- A</span><span id="chgPower">Chg: -- W</span></div>
+      </div>
+      <div class="card">
+        <h2>AC Input / Generator</h2>
+        <div class="big c-grid" id="acInVA">-- VA</div>
+        <div class="meta"><span id="acInVolt">-- V</span><span id="acInCurr">-- A</span><span id="acInFreq">-- Hz</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="chart-head">
+        <h2 style="margin:0;">Rolling History</h2>
+        <div class="tabs">
+          <button class="tab" data-h="1">1H</button>
+          <button class="tab active" data-h="6">6H</button>
+          <button class="tab" data-h="24">24H</button>
+        </div>
+      </div>
+      <canvas id="histChart"></canvas>
+      <div class="legend">
+        <span><i class="swatch" style="background:var(--blue)"></i>Load (W)</span>
+        <span><i class="swatch" style="background:var(--amber)"></i>Solar PV (W)</span>
+        <span><i class="swatch" style="background:var(--green)"></i>Battery Voltage (V, right axis)</span>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <h2>Inverter 1 (SP5.2K) &mdash; Today &amp; Temps</h2>
+        <div class="kv"><span>Solar Generated Today</span><strong id="todayPv">-- kWh</strong></div>
+        <div class="kv"><span>Load Consumed Today</span><strong id="todayLoad">-- kWh</strong></div>
+        <div class="kv"><span>Battery Charge / Discharge Today</span><strong id="todayAh">-- / -- Ah</strong></div>
+        <div class="kv"><span>DC-DC / Inverter Temps</span><strong id="temps">-- &deg;C / -- &deg;C</strong></div>
+        <div class="kv"><span>DC Bus Voltage</span><strong id="busV">-- V</strong></div>
+      </div>
+      <div class="card">
+        <h2>Batteries &amp; Expansion (RS485 Ready)</h2>
+        <div class="kv"><span>Humsienk Bank</span><strong>20.0 kWh (4 &times; 51.2V 100Ah)</strong></div>
+        <div class="kv"><span>Battery Comms</span><strong>Voltage-Only (via Inv 1)</strong></div>
+        <div class="kv"><span>Bank Voltage / Est. SoC</span><strong id="rackVoltSoc">-- V / --%</strong></div>
+        <div class="kv"><span>Inverter 2 (POW-LVM5K-48V-N)</span><strong>Pending Waveshare RS485-to-ETH</strong></div>
+        <div class="banner">
+          Once wired to the Waveshare 4-CH RS485-to-ETH adapter, live Inverter 2 (LVM5K-48V-N) stats, combined system totals, and per-pack Humsienk telemetry (4 now, up to 10+ racks) will appear here automatically.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let histHours = 6;
+    let lastLive = null;
+
+    function fmt(v, d = 1) {
+      return (v === null || v === undefined || Number.isNaN(v)) ? "--" : Number(v).toFixed(d);
+    }
+
+    function setWire(id, active, cls) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.setAttribute("class", active ? `wire wire-active ${cls}` : "wire");
+    }
+
+    async function refreshLive() {
+      try {
+        const res = await fetch("/api/live", { cache: "no-store" });
+        const d = await res.json();
+        lastLive = d;
+        const dot = document.getElementById("statusDot");
+        const st = document.getElementById("statusText");
+        if (d.online && d.inverter && d.inverter.batt_voltage !== undefined) {
+          dot.className = "dot live";
+          st.textContent = "LIVE";
+        } else {
+          dot.className = "dot err";
+          st.textContent = "RECONNECTING";
+        }
+        document.getElementById("ageBadge").textContent =
+          d.age_sec !== null ? `Updated: ${Math.round(d.age_sec)}s ago` : "Updated: --";
+
+        const inv = d.inverter || {};
+        if (inv.batt_voltage === undefined) return;
+
+        document.getElementById("modeBadge").textContent = `Mode: ${inv.mode_name || "--"}`;
+
+        document.getElementById("pvPower").textContent = `${inv.pv_power} W`;
+        document.getElementById("pvVolt").textContent = `${fmt(inv.pv_voltage)} V`;
+        document.getElementById("pvCurr").textContent = `${fmt(inv.pv_current)} A`;
+        document.getElementById("chgState").textContent = inv.charge_state_name || "--";
+
+        document.getElementById("loadWatts").textContent = `${inv.load_watts} W`;
+        document.getElementById("loadVA").textContent = `${inv.load_va} VA`;
+        document.getElementById("loadPct").textContent = `${inv.load_pct}%`;
+        document.getElementById("outVolt").textContent = `${fmt(inv.ac_out_voltage)} V @ ${fmt(inv.ac_out_freq, 2)} Hz`;
+
+        document.getElementById("battSoc").textContent = `${inv.batt_soc}%`;
+        document.getElementById("battVolt").textContent = `${fmt(inv.batt_voltage)} V`;
+        document.getElementById("battCurr").textContent = `${fmt(inv.batt_current)} A`;
+        document.getElementById("chgPower").textContent = `Chg: ${inv.charge_power} W`;
+
+        document.getElementById("acInVA").textContent = `${Math.round(inv.ac_in_va)} VA`;
+        document.getElementById("acInVolt").textContent = `${fmt(inv.ac_in_voltage)} V`;
+        document.getElementById("acInCurr").textContent = `${fmt(inv.ac_in_current)} A`;
+        document.getElementById("acInFreq").textContent = `${fmt(inv.ac_in_freq, 2)} Hz`;
+
+        document.getElementById("todayPv").textContent = `${fmt(inv.today_pv_kwh)} kWh`;
+        document.getElementById("todayLoad").textContent = `${fmt(inv.today_load_kwh)} kWh`;
+        document.getElementById("todayAh").textContent = `${inv.today_batt_charge_ah} / ${inv.today_batt_discharge_ah} Ah`;
+        document.getElementById("temps").textContent = `${fmt(inv.temp_dcdc)} °C / ${fmt(inv.temp_inv)} °C`;
+        document.getElementById("busV").textContent = `${fmt(inv.bus_voltage)} V`;
+        document.getElementById("rackVoltSoc").textContent = `${fmt(inv.batt_voltage)} V / ${inv.batt_soc}%`;
+
+        // Power Flow SVG
+        document.getElementById("fPvW").textContent = `${inv.pv_power} W`;
+        document.getElementById("fPvV").textContent = `${fmt(inv.pv_voltage)} V / ${fmt(inv.pv_current)} A`;
+        document.getElementById("fAcVA").textContent = `${Math.round(inv.ac_in_va)} VA`;
+        document.getElementById("fAcV").textContent = `${fmt(inv.ac_in_voltage)} V / ${fmt(inv.ac_in_freq, 1)} Hz`;
+        document.getElementById("fOutV").textContent = `${fmt(inv.ac_out_voltage)} V`;
+        document.getElementById("fLoadPct").textContent = `${inv.load_pct}% load`;
+        document.getElementById("fLoadW").textContent = `${inv.load_watts} W`;
+        document.getElementById("fLoadVA").textContent = `${inv.load_va} VA / ${fmt(inv.load_current)} A`;
+        document.getElementById("fBattSoc").textContent = `${inv.batt_soc}%`;
+        document.getElementById("fBattV").textContent = `${fmt(inv.batt_voltage)} V / ${inv.charge_power || Math.round(inv.batt_watts)} W`;
+
+        setWire("wirePv", inv.pv_power > 5, "w-pv");
+        setWire("wireGrid", inv.ac_in_va > 20, "w-grid");
+        setWire("wireLoad", inv.load_watts > 5, "w-load");
+        setWire("wireBatt", Math.abs(inv.batt_watts) > 5 || inv.charge_power > 5, "w-batt");
+      } catch (e) {
+        document.getElementById("statusDot").className = "dot err";
+        document.getElementById("statusText").textContent = "OFFLINE";
+      }
+    }
+
+    async function refreshHistory() {
+      try {
+        const res = await fetch(`/api/history?hours=${histHours}`, { cache: "no-store" });
+        const d = await res.json();
+        drawChart(d.samples || []);
+      } catch (e) {}
+    }
+
+    function drawChart(samples) {
+      const canvas = document.getElementById("histChart");
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.max(300, Math.floor(rect.width * dpr));
+      canvas.height = Math.floor(240 * dpr);
+      const ctx = canvas.getContext("2d");
+      ctx.scale(dpr, dpr);
+
+      const W = rect.width, H = 240;
+      const padL = 46, padR = 46, padT = 14, padB = 26;
+      const cw = W - padL - padR, ch = H - padT - padB;
+      ctx.clearRect(0, 0, W, H);
+
+      if (!samples.length) {
+        ctx.fillStyle = "#8ea2b7";
+        ctx.font = "13px sans-serif";
+        ctx.fillText("Collecting history samples (saved every 30s)...", padL, H / 2);
+        return;
+      }
+
+      const maxW = Math.max(500, ...samples.map(s => Math.max(s.load_w || 0, s.pv_w || 0))) * 1.15;
+      const minV = 44, maxV = 58;
+
+      ctx.strokeStyle = "#1f2e3e";
+      ctx.lineWidth = 1;
+      ctx.font = "11px sans-serif";
+      ctx.fillStyle = "#8ea2b7";
+
+      for (let i = 0; i <= 4; i++) {
+        const y = padT + (ch * i) / 4;
+        ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+        const wVal = Math.round(maxW * (1 - i / 4));
+        const vVal = (minV + (maxV - minV) * (1 - i / 4)).toFixed(1);
+        ctx.textAlign = "right";
+        ctx.fillText(`${wVal}W`, padL - 6, y + 4);
+        ctx.textAlign = "left";
+        ctx.fillText(`${vVal}V`, W - padR + 6, y + 4);
+      }
+
+      const tMin = samples[0].ts;
+      const tMax = Math.max(tMin + 1, samples[samples.length - 1].ts);
+      const xOf = ts => padL + ((ts - tMin) / (tMax - tMin)) * cw;
+
+      function plotLine(key, color, minY, maxY) {
+        ctx.beginPath();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        samples.forEach((s, idx) => {
+          const x = xOf(s.ts);
+          const v = Math.max(minY, Math.min(maxY, s[key] ?? minY));
+          const y = padT + ch * (1 - (v - minY) / (maxY - minY));
+          if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      plotLine("load_w", "#4ea8ff", 0, maxW);
+      plotLine("pv_w", "#ffb020", 0, maxW);
+      plotLine("batt_v", "#2ee59d", minV, maxV);
+
+      ctx.fillStyle = "#8ea2b7";
+      ctx.textAlign = "center";
+      for (let i = 0; i <= 3; i++) {
+        const ts = tMin + ((tMax - tMin) * i) / 3;
+        const dt = new Date(ts * 1000);
+        const lbl = dt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+        ctx.fillText(lbl, padL + (cw * i) / 3, H - 6);
+      }
+    }
+
+    document.querySelectorAll(".tab").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        histHours = Number(btn.dataset.h);
+        refreshHistory();
+      });
+    });
+
+    window.addEventListener("resize", refreshHistory);
+    refreshLive();
+    refreshHistory();
+    setInterval(refreshLive, 5000);
+    setInterval(refreshHistory, 30000);
+  </script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+[Unit]
+Description=NordVPN failover health check and auto-recovery
+After=network-online.target nordvpnd.service tailscaled.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/nordvpn-healthcheck.sh

@@ -9,6 +9,7 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 - Provisioned a **12-core AMD Threadripper PRO** / 61 GiB RAM / **RTX 4090 (24 GB)** workstation on **Ubuntu 26.04.1 LTS** as an on-demand AI inference and build node.
 - Dedicated a secondary 1 TB NVMe SSD (UUID-mounted at `/mnt/ai`) for local LLM weights, repositories, and build caches.
 - Configured persistent **Wake-on-LAN** (`systemd` + `ethtool`), **Tailscale**, **Ollama (`0.40.26`)** on the RTX 4090, and **`craft-anything 0.7.0`** (GUI + CLI + MCP server, verified healthy via `doctor`).
+- **Hot-Plug Read-Only Backup Pipeline (`udev` + `systemd`):** Added a UUID-matched `udev` rule and `systemd` oneshot service that automatically mounts a portable USB drive **read-only**, runs an additive `rsync` (`flock`-guarded, `--modify-window=2` for NTFS-to-ext4) to a dedicated 4 TB NVMe archive, unmounts cleanly on exit, and posts start/finish status with transfer stats and safe-to-unplug confirmation to Discord `#backups`.
 
 ---
 

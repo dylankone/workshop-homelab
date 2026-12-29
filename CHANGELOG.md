@@ -4,6 +4,14 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 
 ---
 
+## [2026-12-29] — Dedicated AI & Build Workstation Provisioning
+### Added
+- Provisioned a **12-core AMD Threadripper PRO** / 61 GiB RAM / **RTX 4090 (24 GB)** workstation on **Ubuntu 26.04.1 LTS** as an on-demand AI inference and build node.
+- Dedicated a secondary 1 TB NVMe SSD (UUID-mounted at `/mnt/ai`) for local LLM weights, repositories, and build caches.
+- Configured persistent **Wake-on-LAN** (`systemd` + `ethtool`), **Tailscale**, **Ollama (`0.40.26`)** on the RTX 4090, and **`craft-anything 0.7.0`** (GUI + CLI + MCP server, verified healthy via `doctor`).
+
+---
+
 ## [2026-12-28] — Public Portfolio Repo, Voice-Note Planning & Solar FD Fix
 ### Added
 - Created public `workshop-homelab` architecture & changelog repository to track homelab engineering milestones alongside private operational runbooks.

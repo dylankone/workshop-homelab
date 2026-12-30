@@ -4,6 +4,17 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 
 ---
 
+## [2026-12-30] — Local AI Agent Evaluation & OpenCode Deployment
+### Added
+- **Sandboxed Agent Evaluation (Proxmox `ubuntu-sandbox`):** Benchmarked **Hermes Agent `v1.1.2`** vs. **OpenCode `v2.7.0`** against local **Ollama** (`qwen3:14b`, `32K` context window) with zero outbound SSH keys, mounts, or credentials.
+  - **Hermes Agent `v1.1.2`:** Hard-required a `64K` context window and hit repeated batched `tool_call` wrapper loops on 14B local models; cleanly decommissioned after testing.
+  - **OpenCode `v2.7.0`:** **4 / 4 PASS** using ~`4.8K` input tokens (`qwen3:14b`): basic reasoning (`47.65s` cold load, `20.8 tok/s`), multi-file workspace routing (`132s`), shell tool execution & link validation (`87s`, `0 broken`), and creating a new log note + rebuilding the index + verifying links (`168s`).
+- **Dual-Endpoint OpenCode Setup:** Promoted **OpenCode `v2.7.0`** to the primary server alongside the lightweight Python agent, configured with both local **Ollama** endpoints — the always-on dual RTX 2000 Ada node (`qwen3:14b`, `qwen3:32b`, `qwen2.5-coder:32b`, `qwen2.5-coder:14b`) and the on-demand **RTX 4090** workstation (`qwen3:30b-a3b`, `qwen2.5-coder:32b`).
+### Removed
+- Uninstalled **Hermes Agent `v1.1.2`** from the Proxmox Ubuntu sandbox VM (`3.4 GB` reclaimed; disk usage reduced from `6.0 GB` to `3.1 GB`).
+
+---
+
 ## [2026-12-29] — Dedicated AI & Build Workstation Provisioning
 ### Added
 - Provisioned a **12-core AMD Threadripper PRO** / 61 GiB RAM / **RTX 4090 (24 GB)** workstation on **Ubuntu 26.04.1 LTS** as an on-demand AI inference and build node.

@@ -14,6 +14,8 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
   - an **Open WebUI** Knowledge collection (`Paperless Vault`), automatically embedded via **Ollama (`nomic-embed-text`)** for semantic RAG search; and
   - a local Markdown mirror with a generated `_index.md` so CLI/coding agents can directly read and search uploaded manuals and service records with zero API overhead.
 - **Read-Only Backup Archive Share:** Exposed the additive portable work-drive backup mirror over Samba as a read-only share to prevent accidental deletion from client workstations.
+- **Encrypted Off-Site Google Drive Backups (`rclone crypt`):** Configured a dedicated personal Google Cloud **OAuth Desktop Client** (published to avoid 7-day token expiry) and an **`rclone crypt`** remote encrypting both filenames and file contents into a structured `01_Backups_Encrypted/` hierarchy (`chmod 600` config, keys vaulted in NordPass). Scheduled a daily 5:30 AM `systemd` timer (`flock`-guarded, additive `rclone copy`, Discord `#backups` alerts) backing up workspace docs, Paperless-ngx text/media, nightly `.tar.zst` server configs, remote endpoint backups, and the portable work-drive archive (explicitly excluding regenerable ISOs, logs, and work-only folders).
+- **Network-Wide DNS Filtering (Omada + Pi-hole):** Verified **Pi-hole** live blocking and switched the Omada ER605 `Default` LAN DHCP DNS via the Omada Controller API to `Pi-hole` (primary) with Cloudflare `1.1.1.1` (temporary backup); tracked a secondary Pi-hole container/LXC on the roadmap for true HA ad-blocking failover.
 ### Removed
 - Uninstalled **Hermes Agent `v1.1.2`** from the Proxmox Ubuntu sandbox VM (`3.4 GB` reclaimed; disk usage reduced from `6.0 GB` to `3.1 GB`).
 

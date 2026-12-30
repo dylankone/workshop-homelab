@@ -3,7 +3,7 @@
 Planned infrastructure and engineering milestones:
 
 ## Next Up
-- [ ] **Proxmox VE Sandbox Node:** Provision bare-metal Proxmox VE on dedicated mini-workstation hardware (500 GB SSD OS + 1 TB NVMe VM pool) for isolated VM/LXC testing, snapshot-based rollbacks, and autonomous AI agent sandboxing.
+- [x] **Proxmox VE Sandbox Node:** Provisioned bare-metal **Proxmox VE 9.3.1** on dedicated mini-workstation hardware (dual 1 TB NVMe LVM-thin pools + SMB 3.11 NAS backup target).
 - [ ] **Encrypted Off-Site Cloud Backup:** Configure `rclone` + `rclone crypt` (client-side zero-knowledge encryption) to mirror critical configs, Paperless-ngx archives, and remote endpoint backups off-site.
 - [ ] **Network-Wide DNS Cutover:** Switch Omada ER605 DHCP DNS to local `Pi-hole` with redundant fallback.
 

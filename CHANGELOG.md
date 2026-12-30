@@ -11,6 +11,10 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 - Configured persistent **Wake-on-LAN** (`systemd` + `ethtool`), **Tailscale**, **Ollama (`0.40.26`)** on the RTX 4090, and **`craft-anything 0.7.0`** (GUI + CLI + MCP server, verified healthy via `doctor`).
 - **Hot-Plug Read-Only Backup Pipeline (`udev` + `systemd`):** Added a UUID-matched `udev` rule and `systemd` oneshot service that automatically mounts a portable USB drive **read-only**, runs an additive `rsync` (`flock`-guarded, `--modify-window=2` for NTFS-to-ext4) to a dedicated 4 TB NVMe archive, unmounts cleanly on exit, and posts start/finish status with transfer stats and safe-to-unplug confirmation to Discord `#backups`.
 - **Proxmox VE 9.3.1 Sandbox Node:** Provisioned a dedicated mini-workstation (13th-gen Intel i7 16c/24t, 30 GiB RAM, dual 1 TB NVMe) running **Proxmox VE 9.3.1** (Debian 13 *Trixie*) with dual LVM-thin VM pools (`local-lvm` + `vm-nvme`), `pve-no-subscription` repos, **Tailscale** remote access, and SMB 3.11 **`nas-backups`** storage for automated VM/LXC backups and golden snapshot rollbacks.
+- **Automated Proxmox VMs, Backups & Monitoring:**
+  - Built **VM `100` (`ubuntu-sandbox`)** hands-free via the official **Ubuntu 26.04 LTS Cloud Image + Proxmox Cloud-Init** (SSH key injection, DHCP, `qemu-guest-agent` verified with live freeze/thaw), and captured a **`clean-base`** snapshot for instant rollbacks.
+  - Prepared **VM `101` (`win11-golden`)** with `q35`, OVMF UEFI, TPM 2.0, `virtio-win` drivers, and QEMU Guest Agent support for automated build testing.
+  - Scheduled weekly `vzdump` backups (`sun 02:00`, `snapshot` + `zstd`, `keep-last=3`) to `nas-backups`, and added Proxmox + AI workstation widgets to **Homepage**.
 
 ---
 

@@ -4,6 +4,18 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 
 ---
 
+## [2026-12-31] — Phase 1 Host & Network Security Hardening
+### Added
+- **Key-Only SSH Enforcement:** Disabled password and keyboard-interactive SSH authentication (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`) across the primary compute server, ARM64 storage node, mobile Linux workstation (`PermitRootLogin no`), and Proxmox VE hypervisor (`PermitRootLogin prohibit-password`).
+- **Host Firewalls (`ufw`):**
+  - **Primary Compute Server:** Enabled `ufw` (`default deny incoming`) scoped to the trusted LAN subnet, Tailscale overlay (`100.64.0.0/10`), Docker bridge networks, and the authorized remote service port.
+  - **Mobile Linux Workstation:** Enabled `ufw` (`default deny incoming`) restricting SSH solely to the trusted LAN and Tailscale overlay, plus local `libvirt` (`virbr0`) VM networking.
+  - **ARM64 Storage Node:** Preserved native `nftables` VPN killswitch isolation without overlapping `ufw` rules.
+- **Intrusion Prevention (`fail2ban`):** Deployed and enabled `fail2ban` (`sshd` jail) on the primary compute server, ARM64 storage node, and Proxmox VE host.
+- **Edge & Service Audit:** Audited the Omada ER605 gateway/EAP610 controller state and verified all DNS, telemetry, RAG, and VPN-isolated services remain healthy post-hardening.
+
+---
+
 ## [2026-12-30] — Local AI Agent Evaluation & OpenCode Deployment
 ### Added
 - **Sandboxed Agent Evaluation (Proxmox `ubuntu-sandbox`):** Benchmarked **Hermes Agent `v1.1.2`** vs. **OpenCode `v2.7.0`** against local **Ollama** (`qwen3:14b`, `32K` context window) with zero outbound SSH keys, mounts, or credentials.

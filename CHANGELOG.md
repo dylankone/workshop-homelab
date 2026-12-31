@@ -6,6 +6,10 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 
 ## [2026-12-31] — Phase 1 Host & Network Security Hardening
 ### Added
+- **Automated Security Watchdog (`security-watchdog.timer`):** Deployed a 5-minute `systemd` timer polling the Omada Controller `insight/clients` API and `fail2ban` `sshd` jail state, dispatching immediate Discord alerts on any newly observed LAN MAC addresses or SSH ban events.
+- **Internal HTTPS Reverse Proxy (`Caddy` + Dual-Host Pi-hole Local DNS):** Configured `Caddy` (`tls internal`) on the primary server for `*.workshop.local` service endpoints, synced matching local DNS A-records across both primary and Proxmox LXC `Pi-hole` instances for HA resolution, and distributed the local root CA to trusted Linux workstations.
+- **Dedicated Touchscreen Kiosk & 3D-Printer Host (Surface Pro 11, Ubuntu 26.04.1 LTS):** Provisioned an Intel Core Ultra 7 Surface Pro 11 on a Surface Dock (`power-saver` profile, sleep targets masked, key-only SSH, `ufw`, `fail2ban`, `docker.io`, `v4l-utils`, and `Uptime Kuma` monitoring) running fullscreen Firefox kiosk mode (`Homepage`) and pre-wired for a Logitech BRIO 4K webcam (`/dev/v4l/by-id`) ahead of OctoPrint + Obico integration.
+- **Gateway & Controller Firmware Hardening:** Updated the Omada ER605 v2.0 gateway to `2.4.11` (and Omada Controller), and added static DHCP reservations for the workstation and kiosk dock.
 - **Key-Only SSH Enforcement:** Disabled password and keyboard-interactive SSH authentication (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`) across the primary compute server, ARM64 storage node, mobile Linux workstation (`PermitRootLogin no`), and Proxmox VE hypervisor (`PermitRootLogin prohibit-password`).
 - **Host Firewalls (`ufw`):**
   - **Primary Compute Server:** Enabled `ufw` (`default deny incoming`) scoped to the trusted LAN subnet, Tailscale overlay (`100.64.0.0/10`), Docker bridge networks, and the authorized remote service port.

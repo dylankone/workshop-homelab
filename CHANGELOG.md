@@ -106,6 +106,24 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 
 ---
 
+## [2026-12-18 – 2026-12-20] — Multi-Tier Windows → Ubuntu Storage Migration (~15.4 TB)
+### Added
+- **Zero-Data-Loss Staging & OS Migration:** Migrated ~15.4 TB from a single 28 TB NTFS CMR volume across heterogeneous staging targets (two internal 4 TB NVMe drives, two USB 1 TB NVMe enclosures, spare OS NVMe capacity, an 8 TB SMR staging HDD, and an ARM64 SMB 3.1.1 NAS) before cleanly installing Ubuntu 26.04.1 LTS on a dedicated 1 TB NVMe.
+- **Filesystem Tuning & Persistent Mounts:** Formatted the 28 TB CMR array target and 8 TB SMR archival drive with `ext4 -m 0 -T largefile` (`noatime`, reclaiming ~1.3 TB of default root-reserved space on the 28 TB disk), formatted both 4 TB NVMe drives independently (`ext4 -m 0`, `noatime,discard`), and configured UUID-based `/etc/fstab` mounts (`nofail`, `_netdev,x-systemd.automount` for SMB).
+- **Unattended 6-Stage `rsync` Restore:** Built an idempotent shell pipeline using `--whole-file --inplace --preallocate` with per-stage exit-code logging and Windows artifact exclusions. All 6 stages completed with exit code `0` over ~26h 09m:
+  - Stage 1 (OS NVMe, `805 GB`): `258 MB/s`
+  - Stage 2 (4 TB NVMe #1, `3.55 TB`): `125 MB/s`
+  - Stage 3 (4 TB NVMe #2, NTFS-compressed, `3.00 TB`): `60.3 MB/s`
+  - Stage 4 (8 TB SMR staging, manifest-exact, `3.50 TB`): delta-skipped
+  - Stage 5 (NAS offload #1, `1.10 TB`): `45.6 GB` delta @ `101 MB/s`
+  - Stage 6 (NAS offload #2, `1.45 TB`): `117 MB/s`
+- **Role-Based Storage Layout & Monitoring:** Separated high-write/large-file workloads onto the CMR volume and sequential/backup workloads onto the SMR drive, disabled USB autosuspend for long transfers, and verified drive health across all internal disks via SMART monitoring (`Scrutiny`).
+
+### Lessons Learned
+- **Avoid NTFS compression on staging volumes:** Decompressing during restore halved sustained throughput (`60.3 MB/s` vs. `125 MB/s` uncompressed NVMe), more than doubling that stage's runtime.
+
+---
+
 ## [2026-12-11 – 2026-12-15] — ARM64 NAS Foundation, VPN/Tailscale Split-Routing & Solar Telemetry
 ### Added
 - **Bare-Metal ARM64 Provisioning:** Flashed Armbian Ubuntu 26.04 LTS to FriendlyELEC CM3588 eMMC via USB-C Maskrom mode (`RKDevTool`) and migrated root (`/`) to NVMe (`armbian-install`), retaining U-Boot/boot on eMMC.

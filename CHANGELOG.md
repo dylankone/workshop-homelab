@@ -4,6 +4,21 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 
 ---
 
+## [2027-01-01] — Live Job/Usage Telemetry, E-Ink Status Sync, Power & Streaming
+### Added
+- **Live Job & AI Usage Telemetry (`:8091` + Homepage):** Added `/jobs`, `/jobs/ui` (10-second auto-refresh progress bars), and `/usage` (daily and 7-day prompt, turn, tool-call, and token counters parsed from local agent transcripts) to `antigravity-status`, along with `Active Jobs` and `Antigravity Usage` dashboard tiles on **Homepage** and a `systemd` completion notifier (`transcode-done-notify.service`).
+- **reMarkable 2 E-Ink Operational Dashboard & Backup:** Enabled persistent Wi-Fi root SSH, built `/usr/local/bin/remarkable-push-pdf`, and scheduled a 15-minute `systemd` timer (`remarkable-sync.timer`) that renders live Solar, WAN, Generator, Active Jobs, and open `TODO` status onto the E-Ink sleep screen (`suspended.png`) while backing up device notes to the 8 TB archive.
+- **Browser-Based Local AI Terminal (`agy-local` Web) & Diagramming Stack:** Deployed `ttyd` (`agy-local-web.service` on `:7681`) running `agy-local` against local **Ollama (`qwen3:32b`)**, and added self-hosted **Excalidraw** (`:8084`) and **Draw.io** (`:8085`) via Docker Compose.
+- **Cross-Host LAN Audio Sharing (`PipeWire-Pulse` TCP):** Exposed subnet-restricted PipeWire-Pulse TCP (`:4713`, LAN + Tailscale ACL) on the primary compute server to share its USB DAC (`AudioQuest DragonFly Black v1.5`) with the Threadripper workstation and Mobile Linux Workstation.
+- **Low-Latency Workstation & VR Streaming:** Configured **ALVR `v20.14.1`** and **Sunshine** on the RTX 4090 workstation with **Moonlight** clients across the Mobile Linux Workstation, Android phone, and Meta Quest 3S.
+### Fixed
+- **Remote Endpoint SFTP Backup Deadlock (`rclone`):** Diagnosed recurring 6-hour SFTP hangs in `rclone v1.60.1-DEV` (zero active SSH sockets after idle/IO timeouts over slow links), tuned SFTP concurrency/chunking/timeouts, and upgraded `rclone` to **`v1.76.1`** to restore reliable automated pull backups.
+- **Mobile Linux Workstation Sleep Drain (`suspend-then-hibernate`):** Diagnosed overnight `s2idle` battery drain, expanded `/swap.img` (`8 GiB` → `64 GiB`) with GRUB/initramfs resume offsets, configured `suspend-then-hibernate` (`45m` delay), and added `solaar` for Logi Bolt peripheral management.
+### Removed
+- **OpenCode (`:4096`):** Stopped and removed OpenCode from the primary compute server in favor of `agy-local` Web (`:7681`) and **Open WebUI** (`:3002`, Paperless-ngx RAG).
+
+---
+
 ## [2026-12-31] — Phase 1 Host & Network Security Hardening
 ### Added
 - **Automated Security Watchdog (`security-watchdog.timer`):** Deployed a 5-minute `systemd` timer polling the Omada Controller `insight/clients` API and `fail2ban` `sshd` jail state, dispatching immediate Discord alerts on any newly observed LAN MAC addresses or SSH ban events.

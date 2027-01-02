@@ -14,6 +14,13 @@ All notable infrastructure, automation, AI, monitoring, and security changes in 
 ### Fixed
 - **Remote Endpoint SFTP Backup Deadlock (`rclone`):** Diagnosed recurring 6-hour SFTP hangs in `rclone v1.60.1-DEV` (zero active SSH sockets after idle/IO timeouts over slow links), tuned SFTP concurrency/chunking/timeouts, and upgraded `rclone` to **`v1.76.1`** to restore reliable automated pull backups.
 - **Mobile Linux Workstation Sleep Drain (`suspend-then-hibernate`):** Diagnosed overnight `s2idle` battery drain, expanded `/swap.img` (`8 GiB` → `64 GiB`) with GRUB/initramfs resume offsets, configured `suspend-then-hibernate` (`45m` delay), and added `solaar` for Logi Bolt peripheral management.
+- **Unattended Power-Loss Recovery & Headless Desktop/RDP Startup (Primary Server):**
+  - Audited a full simulated power outage: confirmed BIOS AC power recovery (`Power On`), masked sleep/suspend targets, and verified all core `systemd` services, timers, and Docker containers (`unless-stopped`) restart automatically on boot.
+  - Diagnosed why GUI/user-session services (`antigravity.service`, bound to `graphical-session.target`) did not launch unattended on boot and why enabling GDM auto-login conflicted with system **GNOME Remote Login** (`gnome-remote-desktop --system`, which forces a session kill on connect).
+  - Prototyped and verified the fix in a disposable **Proxmox VE** Ubuntu Desktop clone (`autologin-rdp-test`) before touching the live server:
+    - Enabled GDM auto-login (`AutomaticLoginEnable=true`) and switched from system Remote Login to user **Desktop Sharing** (`gnome-remote-desktop.service` on `:3389`, `mirror-primary`), backed by an unencrypted `Default_keyring` and disabled idle screen lock (`lock-enabled=false`, `idle-delay=0`) to avoid headless keyring/lock-screen blocks.
+    - Forced a virtual `1080p` display on the **Intel UHD 770** (`video=HDMI-A-1:1920x1080@60D` in `/etc/default/grub`) so `gnome-shell` renders cleanly headlessly without a dummy HDMI plug and without consuming **RTX 2000 Ada** VRAM.
+  - Verified end-to-end across a full server reboot (unattended session startup + clean Remmina RDP attach with zero force-stop prompts), then tore down the temporary Proxmox test VM.
 ### Removed
 - **OpenCode (`:4096`):** Stopped and removed OpenCode from the primary compute server in favor of `agy-local` Web (`:7681`) and **Open WebUI** (`:3002`, Paperless-ngx RAG).
 
